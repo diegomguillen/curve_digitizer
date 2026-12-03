@@ -219,7 +219,7 @@
 
     /* Sidebar */
     aside {
-      width: 330px;
+      width: 375px;
       background: var(--bg-panel);
       border-left: 1px solid var(--border);
       display: flex;
@@ -420,6 +420,151 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    /* Scale & SPICE Extension Styles */
+    .calib-input.input-error {
+      border-color: #ef4444 !important;
+      background: #450a0a !important;
+      color: #fca5a5 !important;
+    }
+    .scale-selectors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .scale-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .spice-select, .spice-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 4px 6px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      width: 100%;
+      min-width: 0;
+    }
+    .spice-select:focus, .spice-input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+    .spice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .spice-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+    }
+    .spice-field label {
+      color: var(--text-dim);
+      font-size: 10px;
+    }
+    .spice-table-wrap {
+      max-height: 145px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-input);
+      margin-bottom: 8px;
+    }
+    .spice-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .spice-table th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      color: var(--text-dim);
+      font-weight: 600;
+      text-align: left;
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+    }
+    .spice-table td {
+      padding: 3px 6px;
+      border-bottom: 1px solid #161e2e;
+      color: var(--text);
+    }
+    .spice-table tr:hover td {
+      background: #172033;
+    }
+    .btn-del-pt {
+      background: transparent;
+      border: none;
+      color: #f87171;
+      padding: 1px 5px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-del-pt:hover {
+      background: #450a0a;
+      color: #fff;
+    }
+    details.spice-details {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+    }
+    details.spice-details summary {
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      outline: none;
+      user-select: none;
+    }
+    details.spice-details[open] summary {
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .spice-preview {
+      width: 100%;
+      height: 135px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: #a5f3fc;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.4;
+      padding: 7px;
+      resize: vertical;
+      user-select: text;
+      margin-bottom: 6px;
+    }
+    .fit-quality {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 4px 7px;
+      border-radius: 3px;
+      background: #0f172a;
+      border: 1px solid #1e3a8a;
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -502,16 +647,17 @@
 
       <!-- Cursor Mode Selection -->
       <div class="panel-section">
-        <div class="panel-title">Modo de Cursores</div>
+        <div class="panel-title">Modo de Operación</div>
         <div class="btn-group">
           <button id="btnModeA">Solo A</button>
           <button id="btnModeB">Solo B</button>
           <button id="btnModeAB" class="active">A y B</button>
+          <button id="btnModeSpice" style="color: #f472b6;">Muestreo SPICE</button>
         </div>
       </div>
 
       <!-- Numerical Readouts & Differential Analysis -->
-      <div class="panel-section" style="flex: 1;">
+      <div class="panel-section" id="sectionMeasurements" style="flex: 1;">
         <div class="panel-title">Mediciones Numéricas</div>
 
         <!-- Cursor A Card -->
@@ -546,6 +692,151 @@
         </div>
       </div>
 
+      <!-- SPICE Curve Sampling & .LIB Generator Panel -->
+      <div class="panel-section" id="sectionSpice" style="display: none; flex: 1;">
+        <div class="panel-title">
+          <span>Muestreo de Curva (SPICE)</span>
+          <span id="spicePtCount" style="color: #f472b6; font-family: var(--font-mono);">0 pts</span>
+        </div>
+
+        <!-- Model Type Selector (RF-07) -->
+        <div class="spice-field" style="margin-bottom: 8px;">
+          <label>Tipo de Modelo SPICE</label>
+          <select id="spiceModelType" class="spice-select">
+            <option value="shockley">Diodo / LED (Ecuación Shockley)</option>
+            <option value="pwl">No Lineal Genérico (Tabla I-V / Varistor / NTC)</option>
+          </select>
+        </div>
+
+        <!-- Axis Mapping & SI Units (RF-02) -->
+        <div class="spice-field" style="margin-bottom: 6px;">
+          <label>Asignación de Ejes</label>
+          <select id="spiceAxisMap" class="spice-select">
+            <option value="XV_YI">Eje X = Tensión (V) | Eje Y = Corriente (I)</option>
+            <option value="XI_YV">Eje X = Corriente (I) | Eje Y = Tensión (V)</option>
+          </select>
+        </div>
+        <div class="spice-grid">
+          <div class="spice-field">
+            <label>Unidad Tensión (V)</label>
+            <select id="spiceUnitV" class="spice-select">
+              <option value="1" selected>V (Voltios)</option>
+              <option value="1e-3">mV (Milivoltios)</option>
+            </select>
+          </div>
+          <div class="spice-field">
+            <label>Unidad Corriente (I)</label>
+            <select id="spiceUnitI" class="spice-select">
+              <option value="1">A (Amperios)</option>
+              <option value="1e-3" selected>mA (Miliamperios)</option>
+              <option value="1e-6">uA (Microamperios)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Sampled Points Table (RF-02) -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <span style="font-size: 10px; color: var(--text-dim);">Haz clic en la curva (mín. 3 pts, rec. 5-15)</span>
+          <button id="btnClearSpice" style="padding: 2px 7px; font-size: 10px; color: #fca5a5;">Limpiar</button>
+        </div>
+        <div class="spice-table-wrap">
+          <table class="spice-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>V (V)</th>
+                <th>I (A)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="spiceTableBody">
+              <tr><td colspan="4" style="text-align: center; color: var(--text-dim); padding: 10px;">Sin puntos capturados</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Shockley Fit Block (RF-03, RF-05) -->
+        <div id="spiceShockleyBlock">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 700; color: #e879f9;">Ajuste Shockley (25 °C)</span>
+            <button id="btnFitShockley" class="btn-primary" style="padding: 3px 8px; font-size: 11px;">Recalcular Ajuste</button>
+          </div>
+
+          <div class="readout-card" style="border-left: 3px solid #e879f9; margin-bottom: 6px;">
+            <div class="readout-row"><span>IS (Saturación):</span><span id="fitIS" style="color: #f0abfc; font-weight: 600;">---</span></div>
+            <div class="readout-row"><span>N (Idealidad):</span><span id="fitN" style="color: #f0abfc; font-weight: 600;">---</span></div>
+            <div class="readout-row"><span>RS (Serie Ω):</span><span id="fitRS" style="color: #f0abfc; font-weight: 600;">---</span></div>
+          </div>
+
+          <div class="fit-quality" id="fitQuality">RMSE: --- | Máx err: ---</div>
+
+          <!-- Complementary Parameters (RF-05) -->
+          <details class="spice-details">
+            <summary>Parámetros Complementarios (.MODEL)</summary>
+            <div class="spice-grid">
+              <div class="spice-field">
+                <label>BV (V ruptura inv.)</label>
+                <input type="text" id="spiceBV" class="spice-input" value="5.0">
+              </div>
+              <div class="spice-field">
+                <label>IBV (A ruptura)</label>
+                <input type="text" id="spiceIBV" class="spice-input" value="10e-6">
+              </div>
+              <div class="spice-field">
+                <label>CJO (F capacidad)</label>
+                <input type="text" id="spiceCJO" class="spice-input" value="15e-12">
+              </div>
+              <div class="spice-field">
+                <label>EG (Banda eV)</label>
+                <select id="spiceEG" class="spice-select">
+                  <option value="1.11">1.11 (Silicio est.)</option>
+                  <option value="0.69">0.69 (Schottky)</option>
+                  <option value="1.9" selected>1.90 (LED Rojo/Ámbar)</option>
+                  <option value="2.1">2.10 (LED Verde)</option>
+                  <option value="3.2">3.20 (LED Azul/Blanco)</option>
+                </select>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Component Name & .LIB Export (RF-06) -->
+        <div class="spice-field" style="margin-bottom: 6px;">
+          <label>Nombre del Componente</label>
+          <input type="text" id="spiceCompName" class="spice-input" value="LED_MODEL" placeholder="Ej: LTST-C191KRKT">
+        </div>
+
+        <textarea id="spiceLibPreview" class="spice-preview" readonly placeholder="Captura al menos 3 puntos (o 2 en modo PWL) para generar el modelo .LIB..."></textarea>
+
+        <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+          <button id="btnCopyLib" class="btn-clipboard" style="flex: 1; justify-content: center;">Copiar .LIB</button>
+          <button id="btnDownloadLib" class="btn-primary" style="flex: 1; justify-content: center;">Descargar .lib</button>
+        </div>
+
+        <!-- Built-in SPICE .LIB DC Transfer Simulator -->
+        <details class="spice-details" id="dcSimDetails">
+          <summary>Simulador DC Transfer (.LIB)</summary>
+          <div class="spice-grid" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; margin-bottom: 6px;">
+            <div class="spice-field">
+              <label>V min (V)</label>
+              <input type="text" id="dcSimVMin" class="spice-input" value="0">
+            </div>
+            <div class="spice-field">
+              <label>V max (V)</label>
+              <input type="text" id="dcSimVMax" class="spice-input" value="2.5">
+            </div>
+            <button id="btnRunDcSim" class="btn-primary" style="padding: 4px 8px; font-size: 11px;">Simular</button>
+          </div>
+          <div id="dcSimStatus" class="fit-quality" style="margin-bottom: 6px; font-size: 10px;">
+            Pulsa Simular para validar el .LIB
+          </div>
+          <canvas id="dcSimCanvas" width="330" height="175" style="width: 100%; height: 175px; background: #070b11; border: 1px solid var(--border); border-radius: 4px; display: block; cursor: crosshair;"></canvas>
+          <div id="dcSimReadout" style="font-family: var(--font-mono); font-size: 10px; color: #94a3b8; margin-top: 4px; text-align: right;">
+            V: --- | I: ---
+          </div>
+        </details>
+      </div>
+
       <!-- Calibration Panel -->
       <div class="panel-section">
         <div class="panel-title">
@@ -553,6 +844,24 @@
           <div style="display: flex; gap: 4px;">
             <button id="btnCancelCalibSide" class="btn-cancel" style="display: none; padding: 2px 6px; font-size: 10px;">✕ Cancelar</button>
             <button id="btnWizard" style="font-size: 10px; padding: 2px 6px;">Asistente 4 Puntos</button>
+          </div>
+        </div>
+
+        <!-- Axis Scale Selectors (RF-01) -->
+        <div class="scale-selectors">
+          <div class="scale-box">
+            <span style="color: #38bdf8; font-weight: 700;">Escala X:</span>
+            <select id="scaleX" class="spice-select" style="padding: 2px 4px; font-size: 10.5px;">
+              <option value="linear" selected>Lineal</option>
+              <option value="log">Log10</option>
+            </select>
+          </div>
+          <div class="scale-box">
+            <span style="color: #4ade80; font-weight: 700;">Escala Y:</span>
+            <select id="scaleY" class="spice-select" style="padding: 2px 4px; font-size: 10.5px;">
+              <option value="linear" selected>Lineal</option>
+              <option value="log">Log10</option>
+            </select>
           </div>
         </div>
 
@@ -620,11 +929,14 @@
       isPanning: false,
       isSpaceDown: false,
       panStart: { x: 0, y: 0 },
-      cursorMode: 'AB', // 'A' | 'B' | 'AB'
-      activeDrag: null, // 'A' | 'B' | null
+      cursorMode: 'AB', // 'A' | 'B' | 'AB' | 'SPICE'
+      activeDrag: null, // 'A' | 'B' | 'SPICE_PT' | null
+      activeSpiceDragIdx: -1,
       calibPick: null,  // 'x1' | 'x2' | 'y1' | 'y2' | null
       calibWizard: 0,   // 0: inactive, 1: x1, 2: x2, 3: y1, 4: y2
       calib: {
+        xScale: 'linear', // 'linear' | 'log'
+        yScale: 'linear', // 'linear' | 'log'
         x1: { px: null, val: 1.3 },
         x2: { px: null, val: 2.7 },
         y1: { py: null, val: 0.0 },
@@ -632,7 +944,9 @@
       },
       cursorA: { x: 100, y: 150 },
       cursorB: { x: 200, y: 100 },
-      lastHoverImagePx: { x: 0, y: 0 }
+      lastHoverImagePx: { x: 0, y: 0 },
+      spicePoints: [], // Array of { px, py }
+      spiceFit: null   // { IS, N, RS, rmseV, maxErrPct }
     };
 
     // DOM References
@@ -661,9 +975,23 @@
     const btnModeA = document.getElementById('btnModeA');
     const btnModeB = document.getElementById('btnModeB');
     const btnModeAB = document.getElementById('btnModeAB');
+    const btnModeSpice = document.getElementById('btnModeSpice');
+    const sectionMeasurements = document.getElementById('sectionMeasurements');
+    const sectionSpice = document.getElementById('sectionSpice');
     const cardA = document.getElementById('cardA');
     const cardB = document.getElementById('cardB');
     const cardDelta = document.getElementById('cardDelta');
+
+    const scaleXSel = document.getElementById('scaleX');
+    const scaleYSel = document.getElementById('scaleY');
+    const spiceModelTypeSel = document.getElementById('spiceModelType');
+    const spiceAxisMapSel = document.getElementById('spiceAxisMap');
+    const spiceUnitVSel = document.getElementById('spiceUnitV');
+    const spiceUnitISel = document.getElementById('spiceUnitI');
+    const spiceTableBody = document.getElementById('spiceTableBody');
+    const spicePtCount = document.getElementById('spicePtCount');
+    const spiceShockleyBlock = document.getElementById('spiceShockleyBlock');
+    const spiceLibPreview = document.getElementById('spiceLibPreview');
 
     /* ========================================================================
        PARSING & MATH HELPERS
@@ -682,19 +1010,81 @@
       return parseFloat(v.toFixed(4)).toString();
     }
 
+    function isAxisValid(axis) {
+      const { xScale, yScale, x1, x2, y1, y2 } = state.calib;
+      if (axis === 'x') {
+        if (x1.px === null || x2.px === null || x2.px === x1.px) return false;
+        if (isNaN(x1.val) || isNaN(x2.val)) return false;
+        if (xScale === 'log' && (x1.val <= 0 || x2.val <= 0)) return false;
+        return true;
+      } else {
+        if (y1.py === null || y2.py === null || y2.py === y1.py) return false;
+        if (isNaN(y1.val) || isNaN(y2.val)) return false;
+        if (yScale === 'log' && (y1.val <= 0 || y2.val <= 0)) return false;
+        return true;
+      }
+    }
+
     function isCalibrated() {
-      const { x1, x2, y1, y2 } = state.calib;
-      return x1.px !== null && x2.px !== null &&
-             y1.py !== null && y2.py !== null &&
-             (x2.px !== x1.px) && (y2.py !== y1.py);
+      return isAxisValid('x') && isAxisValid('y');
     }
 
     function pxToUnits(px, py) {
       if (!isCalibrated()) return { x: null, y: null };
-      const { x1, x2, y1, y2 } = state.calib;
-      const x = x1.val + ((px - x1.px) / (x2.px - x1.px)) * (x2.val - x1.val);
-      const y = y1.val + ((py - y1.py) / (y2.py - y1.py)) * (y2.val - y1.val);
+      const { xScale, yScale, x1, x2, y1, y2 } = state.calib;
+
+      let x;
+      const tx = (px - x1.px) / (x2.px - x1.px);
+      if (xScale === 'log') {
+        const lx1 = Math.log10(x1.val);
+        const lx2 = Math.log10(x2.val);
+        x = Math.pow(10, lx1 + tx * (lx2 - lx1));
+      } else {
+        x = x1.val + tx * (x2.val - x1.val);
+      }
+
+      let y;
+      const ty = (py - y1.py) / (y2.py - y1.py);
+      if (yScale === 'log') {
+        const ly1 = Math.log10(y1.val);
+        const ly2 = Math.log10(y2.val);
+        y = Math.pow(10, ly1 + ty * (ly2 - ly1));
+      } else {
+        y = y1.val + ty * (y2.val - y1.val);
+      }
+
       return { x, y };
+    }
+
+    function unitsToPx(ux, uy) {
+      if (!isCalibrated()) return null;
+      const { xScale, yScale, x1, x2, y1, y2 } = state.calib;
+
+      let px;
+      if (xScale === 'log') {
+        if (ux <= 0) return null;
+        const lx1 = Math.log10(x1.val);
+        const lx2 = Math.log10(x2.val);
+        if (lx2 === lx1) return null;
+        px = x1.px + ((Math.log10(ux) - lx1) / (lx2 - lx1)) * (x2.px - x1.px);
+      } else {
+        if (x2.val === x1.val) return null;
+        px = x1.px + ((ux - x1.val) / (x2.val - x1.val)) * (x2.px - x1.px);
+      }
+
+      let py;
+      if (yScale === 'log') {
+        if (uy <= 0) return null;
+        const ly1 = Math.log10(y1.val);
+        const ly2 = Math.log10(y2.val);
+        if (ly2 === ly1) return null;
+        py = y1.py + ((Math.log10(uy) - ly1) / (ly2 - ly1)) * (y2.py - y1.py);
+      } else {
+        if (y2.val === y1.val) return null;
+        py = y1.py + ((uy - y1.val) / (y2.val - y1.val)) * (y2.py - y1.py);
+      }
+
+      return { px, py };
     }
 
     /* Screen <-> Image Coordinate Transformation */
@@ -805,6 +1195,11 @@
         applyNewImage(img);
 
         // Calibration mapped to grid frame
+        state.calib.xScale = 'linear';
+        state.calib.yScale = 'linear';
+        scaleXSel.value = 'linear';
+        scaleYSel.value = 'linear';
+
         state.calib.x1.px = ox;
         state.calib.x1.val = 1.3;
         state.calib.x2.px = ox + gw;
@@ -819,6 +1214,8 @@
         document.getElementById('inY1').value = '0.0';
         document.getElementById('inY2').value = '30.0';
 
+        state.spicePoints = [];
+        state.spiceFit = null;
         state.cursorA = { x: ox + (gw / 7) * 3.16, y: oy - (gh / 6) * 1.9 };
         state.cursorB = { x: ox + (gw / 7) * 3.48, y: oy - (gh / 6) * 4.6 };
 
@@ -889,6 +1286,8 @@
       state.calib.x2.px = null;
       state.calib.y1.py = null;
       state.calib.y2.py = null;
+      state.spicePoints = [];
+      state.spiceFit = null;
       cancelCalibration();
     }
 
@@ -911,6 +1310,24 @@
       statusMsg.textContent = 'CALIBRACIÓN (1/4): Haz clic para situar X1 (Primer punto de escala horizontal)';
     }
 
+    function validateCalibInputs() {
+      const checks = [
+        { id: 'inX1', key: 'x1', scale: state.calib.xScale },
+        { id: 'inX2', key: 'x2', scale: state.calib.xScale },
+        { id: 'inY1', key: 'y1', scale: state.calib.yScale },
+        { id: 'inY2', key: 'y2', scale: state.calib.yScale }
+      ];
+      let hasLogError = false;
+      checks.forEach(({ id, key, scale }) => {
+        const el = document.getElementById(id);
+        const val = parseNum(el.value);
+        const invalid = isNaN(val) || (scale === 'log' && val <= 0);
+        el.classList.toggle('input-error', invalid);
+        if (scale === 'log' && (isNaN(val) || val <= 0)) hasLogError = true;
+      });
+      return !hasLogError;
+    }
+
     function updateCalibDom() {
       document.getElementById('lblPxX1').textContent = state.calib.x1.px !== null ? `${Math.round(state.calib.x1.px)} px` : '- px';
       document.getElementById('lblPxX2').textContent = state.calib.x2.px !== null ? `${Math.round(state.calib.x2.px)} px` : '- px';
@@ -927,6 +1344,7 @@
         btnCancelCalibTop.style.display = 'none';
         btnCancelCalibSide.style.display = 'none';
       }
+      validateCalibInputs();
     }
 
     function handlePickClick(px, py) {
@@ -982,16 +1400,30 @@
       btnModeA.classList.toggle('active', mode === 'A');
       btnModeB.classList.toggle('active', mode === 'B');
       btnModeAB.classList.toggle('active', mode === 'AB');
+      btnModeSpice.classList.toggle('active', mode === 'SPICE');
+
+      const isSpice = mode === 'SPICE';
+      sectionMeasurements.style.display = isSpice ? 'none' : 'block';
+      sectionSpice.style.display = isSpice ? 'block' : 'none';
 
       cardA.style.display = (mode === 'A' || mode === 'AB') ? 'block' : 'none';
       cardB.style.display = (mode === 'B' || mode === 'AB') ? 'block' : 'none';
       cardDelta.style.display = (mode === 'AB') ? 'block' : 'none';
+
+      if (isSpice) {
+        statusMsg.textContent = 'Modo SPICE: Haz clic sobre la curva para capturar puntos (X, Y).';
+      }
 
       renderOverlay();
       updateCalculations();
     }
 
     function updateCalculations() {
+      if (state.cursorMode === 'SPICE') {
+        recomputeSpiceModel();
+        return;
+      }
+
       const ptA = pxToUnits(state.cursorA.x, state.cursorA.y);
       const ptB = pxToUnits(state.cursorB.x, state.cursorB.y);
 
@@ -1069,6 +1501,144 @@
 
       // Cursor B
       if (showB) drawCrossCursor(state.cursorB, '#fbbf24', 'B');
+
+      // SPICE Sampled Points & Fitted Curve Overlay
+      if (state.cursorMode === 'SPICE') {
+        drawSpiceOverlay();
+      }
+    }
+
+    function drawSpiceOverlay() {
+      // 1. Fitted Curve (Shockley or PWL)
+      const modelType = spiceModelTypeSel.value;
+      if (isCalibrated()) {
+        if (modelType === 'shockley' && state.spiceFit) {
+          drawShockleyFittedCurve(state.spiceFit);
+        } else if (modelType === 'pwl' && state.spicePoints.length >= 2) {
+          drawPwlFittedCurve();
+        }
+      }
+
+      // 2. Sampled Points Markers
+      state.spicePoints.forEach((pt, idx) => {
+        ctxOverlay.save();
+        ctxOverlay.fillStyle = '#f472b6';
+        ctxOverlay.strokeStyle = '#ffffff';
+        ctxOverlay.lineWidth = 1.5;
+        ctxOverlay.beginPath();
+        ctxOverlay.arc(pt.px, pt.py, 4.5, 0, Math.PI * 2);
+        ctxOverlay.fill();
+        ctxOverlay.stroke();
+
+        // Point index tag
+        ctxOverlay.font = 'bold 10px monospace';
+        const tag = `#${idx + 1}`;
+        const tw = ctxOverlay.measureText(tag).width;
+        const tx = Math.min(pt.px + 7, overlayCanvas.width - tw - 6);
+        const ty = Math.max(pt.py - 6, 12);
+        ctxOverlay.fillStyle = 'rgba(9, 13, 19, 0.85)';
+        ctxOverlay.fillRect(tx - 2, ty - 10, tw + 4, 12);
+        ctxOverlay.fillStyle = '#f9a8d4';
+        ctxOverlay.fillText(tag, tx, ty);
+        ctxOverlay.restore();
+      });
+    }
+
+    function drawShockleyFittedCurve(fit) {
+      const { IS, N, RS } = fit;
+      const VT = 0.02585;
+      const axisMap = spiceAxisMapSel.value; // 'XV_YI' or 'XI_YV'
+      const unitV = parseFloat(spiceUnitVSel.value);
+      const unitI = parseFloat(spiceUnitISel.value);
+
+      const pts = getNormalizedVIPoints();
+      const posI = pts.filter(p => p.I > 0).map(p => p.I);
+      if (posI.length === 0) return;
+
+      const minSampleI = Math.min(...posI);
+      const maxSampleI = Math.max(...posI);
+
+      // Determine I range across calibrated plot bounds
+      const corners = [
+        pxToUnits(0, 0),
+        pxToUnits(overlayCanvas.width, overlayCanvas.height)
+      ];
+      let axisMinI = minSampleI * 0.25;
+      let axisMaxI = maxSampleI * 1.4;
+      if (corners[0].x !== null && corners[1].x !== null) {
+        const iVals = axisMap === 'XV_YI'
+          ? [corners[0].y * unitI, corners[1].y * unitI]
+          : [corners[0].x * unitI, corners[1].x * unitI];
+        const cMin = Math.min(...iVals);
+        const cMax = Math.max(...iVals);
+        if (cMax > 0) {
+          axisMaxI = Math.min(Math.max(maxSampleI * 1.25, cMax), maxSampleI * 3);
+          axisMinI = Math.max(1e-12, Math.min(minSampleI * 0.2, cMin > 0 ? cMin : minSampleI * 0.1));
+        }
+      }
+
+      const iAxisIsLog = (axisMap === 'XV_YI' && state.calib.yScale === 'log') ||
+                         (axisMap === 'XI_YV' && state.calib.xScale === 'log');
+      const steps = 160;
+
+      ctxOverlay.save();
+      ctxOverlay.strokeStyle = '#e879f9';
+      ctxOverlay.lineWidth = 2.5;
+      ctxOverlay.setLineDash([7, 4]);
+      ctxOverlay.beginPath();
+
+      let started = false;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        let I_val;
+        if (iAxisIsLog) {
+          const lMin = Math.log10(Math.max(axisMinI, 1e-15));
+          const lMax = Math.log10(Math.max(axisMaxI, 1e-14));
+          I_val = Math.pow(10, lMin + t * (lMax - lMin));
+        } else {
+          // Quadratic spacing gives finer resolution near the exponential knee
+          I_val = axisMinI + (t * t) * (axisMaxI - axisMinI);
+        }
+
+        const V_val = shockleyV(I_val, IS, N, RS, VT);
+        const rawV = V_val / unitV;
+        const rawI = I_val / unitI;
+        const ux = axisMap === 'XV_YI' ? rawV : rawI;
+        const uy = axisMap === 'XV_YI' ? rawI : rawV;
+
+        const pxPt = unitsToPx(ux, uy);
+        if (!pxPt || isNaN(pxPt.px) || isNaN(pxPt.py)) continue;
+        if (pxPt.px < -50 || pxPt.px > overlayCanvas.width + 50 ||
+            pxPt.py < -50 || pxPt.py > overlayCanvas.height + 50) {
+          if (started) break;
+          continue;
+        }
+
+        if (!started) {
+          ctxOverlay.moveTo(pxPt.px, pxPt.py);
+          started = true;
+        } else {
+          ctxOverlay.lineTo(pxPt.px, pxPt.py);
+        }
+      }
+      ctxOverlay.stroke();
+      ctxOverlay.restore();
+    }
+
+    function drawPwlFittedCurve() {
+      const pts = getNormalizedVIPoints().slice().sort((a, b) => a.V - b.V);
+      if (pts.length < 2) return;
+      ctxOverlay.save();
+      ctxOverlay.strokeStyle = '#22d3ee';
+      ctxOverlay.lineWidth = 2.2;
+      ctxOverlay.setLineDash([6, 4]);
+      ctxOverlay.beginPath();
+      pts.forEach((p, idx) => {
+        if (idx === 0) ctxOverlay.moveTo(p.px, p.py);
+        else ctxOverlay.lineTo(p.px, p.py);
+      });
+      ctxOverlay.stroke();
+      ctxOverlay.restore();
     }
 
     function drawReferenceLine(axis, coord, color, label) {
@@ -1151,6 +1721,671 @@
 
       ctxLoupe.drawImage(mainCanvas, srcX, srcY, srcW, srcH, 0, 0, lw, lh);
       loupePx.textContent = `PX: [${Math.round(imgX)}, ${Math.round(imgY)}]`;
+    }
+
+    /* ========================================================================
+       SPICE CURVE SAMPLING, SHOCKLEY LEVENBERG-MARQUARDT FIT & .LIB GENERATOR
+       ======================================================================== */
+    function getNormalizedVIPoints() {
+      if (!isCalibrated()) return [];
+      const axisMap = spiceAxisMapSel.value;
+      const unitV = parseFloat(spiceUnitVSel.value);
+      const unitI = parseFloat(spiceUnitISel.value);
+
+      return state.spicePoints.map((pt, idx) => {
+        const u = pxToUnits(pt.px, pt.py);
+        const V = (axisMap === 'XV_YI' ? u.x : u.y) * unitV;
+        const I = (axisMap === 'XV_YI' ? u.y : u.x) * unitI;
+        return { idx, px: pt.px, py: pt.py, V, I };
+      });
+    }
+
+    function updateSpiceTable() {
+      const pts = getNormalizedVIPoints();
+      spicePtCount.textContent = `${state.spicePoints.length} pt${state.spicePoints.length === 1 ? '' : 's'}`;
+
+      if (state.spicePoints.length === 0) {
+        spiceTableBody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-dim); padding: 10px;">Sin puntos capturados</td></tr>';
+        return;
+      }
+
+      if (!isCalibrated()) {
+        spiceTableBody.innerHTML = state.spicePoints.map((pt, i) => `
+          <tr>
+            <td>#${i + 1}</td>
+            <td colspan="2" style="color: #fca5a5;">Calibra los ejes</td>
+            <td><button class="btn-del-pt" data-idx="${i}" title="Eliminar">×</button></td>
+          </tr>`).join('');
+        return;
+      }
+
+      spiceTableBody.innerHTML = pts.map((p, i) => `
+        <tr>
+          <td>#${i + 1}</td>
+          <td>${formatVal(p.V)}</td>
+          <td>${p.I.toExponential(3)}</td>
+          <td><button class="btn-del-pt" data-idx="${i}" title="Eliminar">×</button></td>
+        </tr>`).join('');
+    }
+
+    function shockleyLogTerm(I, u) {
+      if (I <= 0) return { lnTerm: 0, f: 0 };
+      const diff = Math.log(I) - u;
+      if (diff > 30) {
+        const eNeg = Math.exp(-diff);
+        return { lnTerm: diff + Math.log1p(eNeg), f: 1 / (1 + eNeg) };
+      }
+      const ePos = Math.exp(diff);
+      return { lnTerm: Math.log1p(ePos), f: ePos / (1 + ePos) };
+    }
+
+    function shockleyV(I, IS, N, RS, VT = 0.02585) {
+      if (I <= 0) return I * RS;
+      const u = Math.log(IS);
+      const { lnTerm } = shockleyLogTerm(I, u);
+      return I * RS + N * VT * lnTerm;
+    }
+
+    function solve3x3(A, b) {
+      // Gaussian elimination with partial pivoting for 3x3 system
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let col = 0; col < 3; col++) {
+        let maxRow = col;
+        for (let r = col + 1; r < 3; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+        }
+        [M[col], M[maxRow]] = [M[maxRow], M[col]];
+        if (Math.abs(M[col][col]) < 1e-18) return null;
+        for (let r = col + 1; r < 3; r++) {
+          const factor = M[r][col] / M[col][col];
+          for (let c = col; c < 4; c++) {
+            M[r][c] -= factor * M[col][c];
+          }
+        }
+      }
+      const x = [0, 0, 0];
+      for (let r = 2; r >= 0; r--) {
+        let s = M[r][3];
+        for (let c = r + 1; c < 3; c++) s -= M[r][c] * x[c];
+        x[r] = s / M[r][r];
+      }
+      return x;
+    }
+
+    function runLMShockley(points, u0, N0, RS0, VT) {
+      let u = Math.min(Math.max(u0, -80), -2);
+      let N = Math.min(Math.max(N0, 0.2), 20);
+      let RS = Math.max(RS0, 0);
+      let lambda = 1e-3;
+
+      const evalCostAndJac = (tu, tN, tRS) => {
+        let sse = 0;
+        const JtJ = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        const Jtr = [0, 0, 0];
+        for (let k = 0; k < points.length; k++) {
+          const { I, V } = points[k];
+          const { lnTerm, f } = shockleyLogTerm(I, tu);
+          const vPred = I * tRS + tN * VT * lnTerm;
+          const r = vPred - V;
+          sse += r * r;
+
+          const j0 = -tN * VT * f;
+          const j1 = VT * lnTerm;
+          const j2 = I;
+          const J = [j0, j1, j2];
+          for (let a = 0; a < 3; a++) {
+            Jtr[a] += J[a] * r;
+            for (let b = 0; b < 3; b++) {
+              JtJ[a][b] += J[a] * J[b];
+            }
+          }
+        }
+        return { sse, JtJ, Jtr };
+      };
+
+      let cur = evalCostAndJac(u, N, RS);
+      for (let iter = 0; iter < 80; iter++) {
+        const A = [
+          [cur.JtJ[0][0] * (1 + lambda) + 1e-12, cur.JtJ[0][1], cur.JtJ[0][2]],
+          [cur.JtJ[1][0], cur.JtJ[1][1] * (1 + lambda) + 1e-12, cur.JtJ[1][2]],
+          [cur.JtJ[2][0], cur.JtJ[2][1], cur.JtJ[2][2] * (1 + lambda) + 1e-12]
+        ];
+        const rhs = [-cur.Jtr[0], -cur.Jtr[1], -cur.Jtr[2]];
+        const step = solve3x3(A, rhs);
+        if (!step) {
+          lambda *= 10;
+          continue;
+        }
+
+        const nu = Math.min(Math.max(u + step[0], -85), -1);
+        const nN = Math.min(Math.max(N + step[1], 0.1), 25);
+        const nRS = Math.max(RS + step[2], 0);
+
+        const next = evalCostAndJac(nu, nN, nRS);
+        if (next.sse < cur.sse) {
+          const relImprove = Math.abs(cur.sse - next.sse) / (cur.sse + 1e-15);
+          u = nu; N = nN; RS = nRS;
+          cur = next;
+          lambda = Math.max(lambda * 0.3, 1e-9);
+          if (relImprove < 1e-10 && Math.hypot(...step) < 1e-8) break;
+        } else {
+          lambda = Math.min(lambda * 5, 1e9);
+        }
+      }
+      return { u, N, RS, sse: cur.sse };
+    }
+
+    function fitShockleyLM(rawPoints) {
+      const VT = 0.02585; // T = 25 °C
+      const valid = rawPoints.filter(p => p.I > 0 && !isNaN(p.V) && !isNaN(p.I));
+      if (valid.length < 3) return null;
+
+      const sorted = valid.slice().sort((a, b) => a.I - b.I);
+      // Initial guess from linear regression of V vs ln(I) on lower 2/3 of points
+      const lowCount = Math.max(2, Math.ceil(sorted.length * 0.67));
+      const sub = sorted.slice(0, lowCount);
+      let meanLnI = 0, meanV = 0;
+      sub.forEach(p => { meanLnI += Math.log(p.I); meanV += p.V; });
+      meanLnI /= sub.length;
+      meanV /= sub.length;
+      let num = 0, den = 0;
+      sub.forEach(p => {
+        const dl = Math.log(p.I) - meanLnI;
+        num += dl * (p.V - meanV);
+        den += dl * dl;
+      });
+      const slope = den > 1e-12 ? num / den : VT * 1.5;
+      const N_est = Math.min(Math.max(slope / VT, 0.5), 10);
+      const intercept = meanV - (N_est * VT) * meanLnI;
+      const u_est = Math.min(Math.max(-intercept / (N_est * VT), -75), -5);
+
+      const seeds = [
+        [u_est, N_est, 0.5],
+        [u_est, N_est, 5.0],
+        [-30, 1.5, 1.0],
+        [-45, 2.0, 2.0]
+      ];
+
+      let best = null;
+      seeds.forEach(([su, sN, sRS]) => {
+        const res = runLMShockley(sorted, su, sN, sRS, VT);
+        if (!best || res.sse < best.sse) best = res;
+      });
+
+      const IS = Math.exp(best.u);
+      const N = best.N;
+      const RS = best.RS;
+      const rmseV = Math.sqrt(best.sse / sorted.length);
+
+      let maxErrPct = 0;
+      sorted.forEach(p => {
+        const vPred = shockleyV(p.I, IS, N, RS, VT);
+        const denom = Math.max(Math.abs(p.V), 1e-4);
+        const errPct = (Math.abs(vPred - p.V) / denom) * 100;
+        if (errPct > maxErrPct) maxErrPct = errPct;
+      });
+
+      return { IS, N, RS, rmseV, maxErrPct };
+    }
+
+    function sanitizeSpiceName(raw) {
+      let clean = (raw || 'COMPONENT').trim().replace(/[^A-Za-z0-9_.-]/g, '_');
+      if (!/^[A-Za-z]/.test(clean)) clean = 'D_' + clean;
+      return clean || 'DIODE_MODEL';
+    }
+
+    function generateLibCode() {
+      const compName = sanitizeSpiceName(document.getElementById('spiceCompName').value);
+      const modelType = spiceModelTypeSel.value;
+
+      if (modelType === 'pwl') {
+        const pts = getNormalizedVIPoints().slice().sort((a, b) => a.V - b.V);
+        if (pts.length < 2) {
+          spiceLibPreview.value = '';
+          return '';
+        }
+        const tableLines = pts.map((p, i) => {
+          const vStr = Number(p.V.toPrecision(5));
+          const iStr = p.I.toExponential(4);
+          const sep = i < pts.length - 1 ? ',' : ') }';
+          return `+ ${vStr}, ${iStr}${sep}`;
+        });
+        const code = [
+          `* SPICE Generic Non-Linear I-V Table Model (PWL / ABM)`,
+          `* Generated by Datasheet Curve Digitizer`,
+          `* Component: ${compName}`,
+          `* Points: ${pts.length}`,
+          `.SUBCKT ${compName} 1 2`,
+          `* 1 = Terminal (+), 2 = Terminal (-)`,
+          `G1 1 2 VALUE = { TABLE(V(1,2),`,
+          ...tableLines,
+          `.ENDS ${compName}`
+        ].join('\n');
+        spiceLibPreview.value = code;
+        return code;
+      }
+
+      // Shockley Diode / LED Model
+      if (!state.spiceFit) {
+        spiceLibPreview.value = '';
+        return '';
+      }
+
+      const { IS, N, RS, rmseV } = state.spiceFit;
+      const bv = parseNum(document.getElementById('spiceBV').value);
+      const ibv = parseNum(document.getElementById('spiceIBV').value);
+      const cjo = parseNum(document.getElementById('spiceCJO').value);
+      const eg = document.getElementById('spiceEG').value;
+
+      const bvStr = isNaN(bv) ? '5.0' : bv.toString();
+      const ibvStr = isNaN(ibv) ? '10e-6' : ibv.toExponential(2);
+      const cjoStr = isNaN(cjo) ? '15e-12' : cjo.toExponential(2);
+
+      const code = [
+        `* SPICE Diode / LED Model (Shockley @ T=25C)`,
+        `* Generated by Datasheet Curve Digitizer`,
+        `* Component: ${compName}`,
+        `* Fit RMSE: ${(rmseV * 1000).toFixed(2)} mV`,
+        `.SUBCKT ${compName} 1 2`,
+        `* 1 = Anode (+), 2 = Cathode (-)`,
+        `D1 1 2 D_${compName}`,
+        `.MODEL D_${compName} D (`,
+        `+ IS=${IS.toExponential(4)}`,
+        `+ N=${N.toFixed(4)}`,
+        `+ RS=${RS.toFixed(4)}`,
+        `+ BV=${bvStr}`,
+        `+ IBV=${ibvStr}`,
+        `+ CJO=${cjoStr}`,
+        `+ EG=${eg}`,
+        `+ )`,
+        `.ENDS ${compName}`
+      ].join('\n');
+
+      spiceLibPreview.value = code;
+      if (document.getElementById('dcSimDetails').open) {
+        autoUpdateDcSimRange();
+        runDcSimulation();
+      }
+      return code;
+    }
+
+    function recomputeSpiceModel() {
+      const modelType = spiceModelTypeSel.value;
+      spiceShockleyBlock.style.display = modelType === 'shockley' ? 'block' : 'none';
+      updateSpiceTable();
+
+      if (!isCalibrated()) {
+        state.spiceFit = null;
+        document.getElementById('fitIS').textContent = '---';
+        document.getElementById('fitN').textContent = '---';
+        document.getElementById('fitRS').textContent = '---';
+        document.getElementById('fitQuality').textContent = 'Calibra los ejes para calcular el ajuste';
+        spiceLibPreview.value = '';
+        renderOverlay();
+        return;
+      }
+
+      if (modelType === 'shockley') {
+        const pts = getNormalizedVIPoints();
+        const fit = fitShockleyLM(pts);
+        state.spiceFit = fit;
+        if (fit) {
+          document.getElementById('fitIS').textContent = `${fit.IS.toExponential(3)} A`;
+          document.getElementById('fitN').textContent = fit.N.toFixed(4);
+          document.getElementById('fitRS').textContent = `${fit.RS.toFixed(4)} Ω`;
+          document.getElementById('fitQuality').textContent =
+            `RMSE: ${(fit.rmseV * 1000).toFixed(2)} mV | Máx err: ${fit.maxErrPct.toFixed(2)}%`;
+        } else {
+          document.getElementById('fitIS').textContent = '---';
+          document.getElementById('fitN').textContent = '---';
+          document.getElementById('fitRS').textContent = '---';
+          document.getElementById('fitQuality').textContent = 'Se requieren al menos 3 puntos con I > 0';
+        }
+      }
+
+      generateLibCode();
+      renderOverlay();
+    }
+
+    async function copyLibToClipboard() {
+      const code = spiceLibPreview.value;
+      if (!code) {
+        showToast('⚠ Genera primero un modelo válido');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('✓ Modelo .LIB copiado al portapapeles');
+      } catch (err) {
+        spiceLibPreview.select();
+        document.execCommand('copy');
+        showToast('✓ Modelo .LIB copiado al portapapeles');
+      }
+    }
+
+    function downloadLibFile() {
+      const code = spiceLibPreview.value;
+      if (!code) {
+        showToast('⚠ Genera primero un modelo válido');
+        return;
+      }
+      const compName = sanitizeSpiceName(document.getElementById('spiceCompName').value);
+      const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = `${compName}.lib`;
+      link.href = url;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast(`✓ Descargado ${compName}.lib`);
+    }
+
+    /* ========================================================================
+       BUILT-IN SPICE .LIB PARSER & DC TRANSFER SIMULATOR
+       ======================================================================== */
+    let dcSimRangeManual = false;
+    let lastDcSimMeta = null;
+
+    function parseSpiceLib(libText) {
+      if (!libText || !libText.trim()) {
+        return { ok: false, error: 'El bloque .LIB está vacío.' };
+      }
+
+      // Remove comments and join '+' continuation lines
+      const rawLines = libText.split(/\r?\n/);
+      const joinedLines = [];
+      for (const raw of rawLines) {
+        const trimmed = raw.trim();
+        if (!trimmed || trimmed.startsWith('*')) continue;
+        if (trimmed.startsWith('+') && joinedLines.length > 0) {
+          joinedLines[joinedLines.length - 1] += ' ' + trimmed.slice(1).trim();
+        } else {
+          joinedLines.push(trimmed);
+        }
+      }
+
+      const fullText = joinedLines.join('\n');
+      const subcktMatch = fullText.match(/\.SUBCKT\s+([^\s]+)\s+([^\s]+)\s+([^\s]+)/i);
+      const endsMatch = fullText.match(/\.ENDS\b/i);
+      if (!subcktMatch || !endsMatch) {
+        return { ok: false, error: 'Falta .SUBCKT o .ENDS en el archivo .LIB.' };
+      }
+
+      const subcktName = subcktMatch[1];
+
+      // Check for .MODEL D (...)
+      const modelMatch = fullText.match(/\.MODEL\s+[^\s]+\s+D\s*\(([^)]+)\)/i);
+      if (modelMatch) {
+        const body = modelMatch[1];
+        const extractParam = (key, defVal) => {
+          const m = body.match(new RegExp(`\\b${key}\\s*=\\s*([^\\s)]+)`, 'i'));
+          if (!m) return defVal;
+          const v = parseFloat(m[1]);
+          return isNaN(v) ? NaN : v;
+        };
+        const IS = extractParam('IS', NaN);
+        const N = extractParam('N', 1.0);
+        const RS = extractParam('RS', 0.0);
+        const BV = extractParam('BV', 1e9);
+        const IBV = extractParam('IBV', 1e-3);
+        const EG = extractParam('EG', 1.11);
+
+        if (isNaN(IS) || IS <= 0 || isNaN(N) || N <= 0 || isNaN(RS) || RS < 0) {
+          return { ok: false, error: 'Parámetros .MODEL inválidos (requiere IS>0, N>0, RS>=0).' };
+        }
+        return { ok: true, type: 'shockley', name: subcktName, params: { IS, N, RS, BV, IBV, EG } };
+      }
+
+      // Check for G... VALUE = { TABLE(V(...), ...) }
+      const tableMatch = fullText.match(/TABLE\s*\(\s*V\s*\([^)]+\)\s*,([^}]+)\)/i);
+      if (tableMatch) {
+        let inner = tableMatch[1].trim();
+        if (inner.endsWith(')')) inner = inner.slice(0, -1).trim();
+        const nums = inner.split(/[\s,]+/).filter(Boolean).map(Number);
+        if (nums.length < 4 || nums.length % 2 !== 0 || nums.some(isNaN)) {
+          return { ok: false, error: 'Sintaxis TABLE(...) inválida: se requieren pares (V, I).' };
+        }
+        const pairs = [];
+        for (let i = 0; i < nums.length; i += 2) {
+          pairs.push({ V: nums[i], I: nums[i + 1] });
+        }
+        for (let i = 1; i < pairs.length; i++) {
+          if (pairs[i].V < pairs[i - 1].V) {
+            return { ok: false, error: 'TABLE(...) requiere valores de V crecientes.' };
+          }
+        }
+        return { ok: true, type: 'pwl', name: subcktName, pairs };
+      }
+
+      return { ok: false, error: 'No se encontró .MODEL D ni fuente TABLE(...) en el .LIB.' };
+    }
+
+    function solveDiodeIforV(V, params) {
+      const { IS, N, RS, BV, IBV } = params;
+      const VT = 0.02585;
+      const u = Math.log(IS);
+
+      if (V >= 0) {
+        if (V === 0) return 0;
+        let lo = 0;
+        let hi = RS > 1e-9 ? (V / RS) + 1e-3 : 10.0;
+        // Ensure upper bracket is >= 0
+        while (true) {
+          const { lnTerm } = shockleyLogTerm(hi, u);
+          if (hi * RS + N * VT * lnTerm - V >= 0 || hi > 1e6) break;
+          hi *= 4;
+        }
+        let I = 0.5 * (lo + hi);
+        for (let iter = 0; iter < 40; iter++) {
+          const { lnTerm } = shockleyLogTerm(I, u);
+          const f = I * RS + N * VT * lnTerm - V;
+          if (Math.abs(f) < 1e-12) break;
+          if (f > 0) hi = I;
+          else lo = I;
+
+          const df = RS + (N * VT) / (I + IS);
+          const next = I - f / df;
+          I = (next > lo && next < hi) ? next : 0.5 * (lo + hi);
+        }
+        return I;
+      } else {
+        // Reverse bias + breakdown: solve Vd + I_diode(Vd) * RS - V = 0
+        const evalId = (vd) => {
+          const expFwd = Math.exp(Math.min(Math.max(vd / (N * VT), -100), 40));
+          const expRev = Math.exp(Math.min(Math.max(-(vd + BV) / VT, -100), 40));
+          return IS * (expFwd - 1) - IBV * expRev;
+        };
+        let lo = V - 5;
+        let hi = 0;
+        for (let iter = 0; iter < 50; iter++) {
+          const mid = 0.5 * (lo + hi);
+          const id = evalId(mid);
+          const err = mid + id * RS - V;
+          if (Math.abs(err) < 1e-9) return id;
+          if (err > 0) hi = mid;
+          else lo = mid;
+        }
+        return evalId(0.5 * (lo + hi));
+      }
+    }
+
+    function evalPwlIforV(V, pairs) {
+      if (V <= pairs[0].V) return pairs[0].I;
+      if (V >= pairs[pairs.length - 1].V) return pairs[pairs.length - 1].I;
+      for (let i = 1; i < pairs.length; i++) {
+        if (V <= pairs[i].V) {
+          const t = (V - pairs[i - 1].V) / (pairs[i].V - pairs[i - 1].V || 1e-12);
+          return pairs[i - 1].I + t * (pairs[i].I - pairs[i - 1].I);
+        }
+      }
+      return pairs[pairs.length - 1].I;
+    }
+
+    function autoUpdateDcSimRange() {
+      if (dcSimRangeManual) return;
+      const pts = getNormalizedVIPoints();
+      if (pts.length > 0) {
+        const minV = Math.min(0, ...pts.map(p => p.V));
+        const maxV = Math.max(...pts.map(p => p.V));
+        document.getElementById('dcSimVMin').value = Number(minV.toFixed(2));
+        document.getElementById('dcSimVMax').value = Number((maxV * 1.1).toFixed(2));
+      }
+    }
+
+    function runDcSimulation() {
+      const statusEl = document.getElementById('dcSimStatus');
+      const canvas = document.getElementById('dcSimCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const parsed = parseSpiceLib(spiceLibPreview.value);
+      if (!parsed.ok) {
+        statusEl.style.borderColor = '#dc2626';
+        statusEl.style.color = '#fca5a5';
+        statusEl.textContent = `✕ ${parsed.error}`;
+        lastDcSimMeta = null;
+        return;
+      }
+
+      const vMin = parseNum(document.getElementById('dcSimVMin').value);
+      const vMax = parseNum(document.getElementById('dcSimVMax').value);
+      if (isNaN(vMin) || isNaN(vMax) || vMax <= vMin) {
+        statusEl.style.borderColor = '#dc2626';
+        statusEl.style.color = '#fca5a5';
+        statusEl.textContent = '✕ Rango de tensión inválido (V max > V min).';
+        lastDcSimMeta = null;
+        return;
+      }
+
+      const steps = 120;
+      const simPts = [];
+      for (let k = 0; k <= steps; k++) {
+        const V = vMin + (k / steps) * (vMax - vMin);
+        const I = parsed.type === 'shockley'
+          ? solveDiodeIforV(V, parsed.params)
+          : evalPwlIforV(V, parsed.pairs);
+        simPts.push({ V, I });
+      }
+
+      statusEl.style.borderColor = '#059669';
+      statusEl.style.color = '#6ee7b7';
+      if (parsed.type === 'shockley') {
+        const { IS, N, RS } = parsed.params;
+        statusEl.textContent = `✓ .LIB válido (${parsed.name}) | IS=${IS.toExponential(2)} N=${N.toFixed(2)} RS=${RS.toFixed(2)}Ω`;
+      } else {
+        statusEl.textContent = `✓ .LIB válido (${parsed.name}) | TABLE ${parsed.pairs.length} pts`;
+      }
+
+      renderDcSimPlot(simPts, vMin, vMax);
+    }
+
+    function renderDcSimPlot(simPts, vMin, vMax) {
+      const canvas = document.getElementById('dcSimCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { l: 44, r: 12, t: 12, b: 24 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const samplePts = getNormalizedVIPoints();
+      const allI = simPts.map(p => p.I).concat(samplePts.map(p => p.I));
+      let iMin = Math.min(0, ...allI);
+      let iMax = Math.max(1e-9, ...allI);
+      if (iMax === iMin) iMax = iMin + 1e-3;
+      const iMargin = (iMax - iMin) * 0.06;
+      iMax += iMargin;
+      if (iMin < 0) iMin -= iMargin;
+
+      // Choose readable current unit
+      const maxAbsI = Math.max(Math.abs(iMin), Math.abs(iMax));
+      let iScale = 1, iUnit = 'A';
+      if (maxAbsI < 1e-3) { iScale = 1e6; iUnit = 'uA'; }
+      else if (maxAbsI < 1) { iScale = 1e3; iUnit = 'mA'; }
+
+      const toX = (V) => pad.l + ((V - vMin) / (vMax - vMin)) * pw;
+      const toY = (I) => pad.t + ph - ((I - iMin) / (iMax - iMin)) * ph;
+
+      // Grid
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= 4; gx++) {
+        const x = pad.l + (gx / 4) * pw;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      }
+      for (let gy = 0; gy <= 4; gy++) {
+        const y = pad.t + (gy / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+
+      // Zero axis highlight if visible
+      if (iMin < 0 && iMax > 0) {
+        const y0 = toY(0);
+        ctx.strokeStyle = '#334155';
+        ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+      }
+      if (vMin < 0 && vMax > 0) {
+        const x0 = toX(0);
+        ctx.strokeStyle = '#334155';
+        ctx.beginPath(); ctx.moveTo(x0, pad.t); ctx.lineTo(x0, pad.t + ph); ctx.stroke();
+      }
+
+      // Frame
+      ctx.strokeStyle = '#475569';
+      ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+      // Axis labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9.5px monospace';
+      ctx.textAlign = 'center';
+      for (let gx = 0; gx <= 4; gx++) {
+        const vVal = vMin + (gx / 4) * (vMax - vMin);
+        ctx.fillText(vVal.toFixed(1) + 'V', pad.l + (gx / 4) * pw, H - 7);
+      }
+      ctx.textAlign = 'right';
+      for (let gy = 0; gy <= 4; gy++) {
+        const iVal = iMin + (gy / 4) * (iMax - iMin);
+        const scaled = iVal * iScale;
+        ctx.fillText(Number(scaled.toPrecision(3)).toString(), pad.l - 4, pad.t + ph - (gy / 4) * ph + 3);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`I (${iUnit})`, pad.l + 4, pad.t + 10);
+
+      // Simulated DC Transfer Curve
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.l, pad.t, pw, ph);
+      ctx.clip();
+
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      simPts.forEach((p, idx) => {
+        const x = toX(p.V);
+        const y = toY(p.I);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Overlay Sampled Points for direct comparison
+      samplePts.forEach(p => {
+        const x = toX(p.V);
+        const y = toY(p.I);
+        ctx.fillStyle = '#f472b6';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      lastDcSimMeta = { simPts, pad, pw, ph, vMin, vMax, iMin, iMax, iScale, iUnit };
     }
 
     /* ========================================================================
@@ -1276,8 +2511,85 @@
       btnModeA.addEventListener('click', () => setCursorMode('A'));
       btnModeB.addEventListener('click', () => setCursorMode('B'));
       btnModeAB.addEventListener('click', () => setCursorMode('AB'));
+      btnModeSpice.addEventListener('click', () => setCursorMode('SPICE'));
 
-      // 5. Calibration Triggers
+      // 4b. SPICE Panel Controls
+      [spiceModelTypeSel, spiceAxisMapSel, spiceUnitVSel, spiceUnitISel].forEach(el => {
+        el.addEventListener('change', recomputeSpiceModel);
+      });
+      document.getElementById('btnClearSpice').addEventListener('click', () => {
+        state.spicePoints = [];
+        state.spiceFit = null;
+        recomputeSpiceModel();
+      });
+      document.getElementById('btnFitShockley').addEventListener('click', recomputeSpiceModel);
+      spiceTableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-del-pt');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        if (!isNaN(idx)) {
+          state.spicePoints.splice(idx, 1);
+          recomputeSpiceModel();
+        }
+      });
+      ['spiceCompName', 'spiceBV', 'spiceIBV', 'spiceCJO'].forEach(id => {
+        document.getElementById(id).addEventListener('input', generateLibCode);
+      });
+      document.getElementById('spiceEG').addEventListener('change', generateLibCode);
+      document.getElementById('btnCopyLib').addEventListener('click', copyLibToClipboard);
+      document.getElementById('btnDownloadLib').addEventListener('click', downloadLibFile);
+
+      // 4c. DC Transfer Simulator Controls
+      document.getElementById('btnRunDcSim').addEventListener('click', runDcSimulation);
+      document.getElementById('dcSimDetails').addEventListener('toggle', (e) => {
+        if (e.target.open) {
+          autoUpdateDcSimRange();
+          runDcSimulation();
+        }
+      });
+      ['dcSimVMin', 'dcSimVMax'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          dcSimRangeManual = true;
+        });
+      });
+      document.getElementById('dcSimCanvas').addEventListener('mousemove', (e) => {
+        if (!lastDcSimMeta) return;
+        const canvas = e.target;
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const { simPts, pad, pw, vMin, vMax, iScale, iUnit } = lastDcSimMeta;
+        if (cx < pad.l || cx > pad.l + pw) return;
+        const vHover = vMin + ((cx - pad.l) / pw) * (vMax - vMin);
+        let closest = simPts[0];
+        let minD = Infinity;
+        for (const p of simPts) {
+          const d = Math.abs(p.V - vHover);
+          if (d < minD) { minD = d; closest = p; }
+        }
+        document.getElementById('dcSimReadout').textContent =
+          `V: ${closest.V.toFixed(3)} V | I: ${(closest.I * iScale).toPrecision(4)} ${iUnit}`;
+      });
+
+      // 5. Calibration Triggers & Scale Selectors
+      scaleXSel.addEventListener('change', (e) => {
+        state.calib.xScale = e.target.value;
+        if (!validateCalibInputs()) {
+          showToast('⚠ Escala Log10 en X requiere valores > 0');
+          statusMsg.textContent = 'Error: En modo Log10, X1 y X2 deben ser > 0.';
+        }
+        renderOverlay();
+        updateCalculations();
+      });
+      scaleYSel.addEventListener('change', (e) => {
+        state.calib.yScale = e.target.value;
+        if (!validateCalibInputs()) {
+          showToast('⚠ Escala Log10 en Y requiere valores > 0');
+          statusMsg.textContent = 'Error: En modo Log10, Y1 y Y2 deben ser > 0.';
+        }
+        renderOverlay();
+        updateCalculations();
+      });
+
       btnCancelCalibTop.addEventListener('click', cancelCalibration);
       btnCancelCalibSide.addEventListener('click', cancelCalibration);
       document.getElementById('btnWizard').addEventListener('click', startWizard);
@@ -1295,12 +2607,20 @@
       ['inX1', 'inX2', 'inY1', 'inY2'].forEach(id => {
         document.getElementById(id).addEventListener('input', (e) => {
           const key = id.replace('in', '').toLowerCase();
+          const axis = key.startsWith('x') ? 'x' : 'y';
+          const scale = axis === 'x' ? state.calib.xScale : state.calib.yScale;
           const parsed = parseNum(e.target.value);
+
           if (!isNaN(parsed)) {
-            state.calib[key].val = parsed;
-            renderOverlay();
-            updateCalculations();
+            if (scale === 'log' && parsed <= 0) {
+              statusMsg.textContent = `Error: ${key.toUpperCase()} debe ser > 0 en escala Log10.`;
+            } else {
+              state.calib[key].val = parsed;
+            }
           }
+          validateCalibInputs();
+          renderOverlay();
+          updateCalculations();
         });
       });
 
@@ -1329,8 +2649,32 @@
           return;
         }
 
-        // Hit-test on existing cursors for dragging
         const hitRadius = 14 / state.zoom;
+
+        // SPICE Curve Sampling Mode
+        if (state.cursorMode === 'SPICE') {
+          let hitIdx = -1;
+          let minDist = hitRadius;
+          state.spicePoints.forEach((pt, idx) => {
+            const d = Math.hypot(imgX - pt.px, imgY - pt.py);
+            if (d <= minDist) {
+              minDist = d;
+              hitIdx = idx;
+            }
+          });
+          if (hitIdx >= 0) {
+            state.activeDrag = 'SPICE_PT';
+            state.activeSpiceDragIdx = hitIdx;
+          } else {
+            state.spicePoints.push({ px: imgX, py: imgY });
+            state.activeDrag = 'SPICE_PT';
+            state.activeSpiceDragIdx = state.spicePoints.length - 1;
+            recomputeSpiceModel();
+          }
+          return;
+        }
+
+        // Hit-test on existing cursors for dragging
         const showA = state.cursorMode === 'A' || state.cursorMode === 'AB';
         const showB = state.cursorMode === 'B' || state.cursorMode === 'AB';
 
@@ -1396,6 +2740,9 @@
             state.cursorB = { x: imgX, y: imgY };
             renderOverlay();
             updateCalculations();
+          } else if (state.activeDrag === 'SPICE_PT' && state.activeSpiceDragIdx >= 0) {
+            state.spicePoints[state.activeSpiceDragIdx] = { px: imgX, py: imgY };
+            recomputeSpiceModel();
           }
         }
       });
@@ -1407,6 +2754,7 @@
           if (state.isSpaceDown) viewport.classList.add('panning');
         }
         state.activeDrag = null;
+        state.activeSpiceDragIdx = -1;
       });
 
       // 7. Mouse Wheel Zoom (Centered on Cursor)
@@ -1435,8 +2783,10 @@
 
       // 8. Keyboard Shortcuts & Nudging
       window.addEventListener('keydown', (e) => {
+        const isFormEl = ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName);
+
         // Spacebar pan toggle
-        if (e.code === 'Space' && !state.isSpaceDown && e.target.tagName !== 'INPUT') {
+        if (e.code === 'Space' && !state.isSpaceDown && !isFormEl) {
           state.isSpaceDown = true;
           viewport.classList.add('panning');
         }
@@ -1449,7 +2799,7 @@
         }
 
         // Arrow fine-tuning
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && e.target.tagName !== 'INPUT') {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && !isFormEl && state.cursorMode !== 'SPICE') {
           e.preventDefault();
           const step = e.shiftKey ? 5 : 1;
           const target = (state.cursorMode === 'B') ? state.cursorB : state.cursorA;
