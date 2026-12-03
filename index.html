@@ -294,6 +294,7 @@
     /* Segmented Controls */
     .btn-group {
       display: flex;
+      flex-wrap: wrap;
       width: 100%;
       background: var(--bg-canvas);
       padding: 2px;
@@ -302,9 +303,10 @@
       gap: 2px;
     }
     .btn-group button {
-      flex: 1;
+      flex: 1 1 auto;
       justify-content: center;
-      padding: 6px 0;
+      padding: 6px 6px;
+      font-size: 11.5px;
       border: none;
       background: transparent;
       border-radius: 3px;
@@ -653,6 +655,7 @@
           <button id="btnModeB">Solo B</button>
           <button id="btnModeAB" class="active">A y B</button>
           <button id="btnModeSpice" style="color: #f472b6;">Muestreo SPICE</button>
+          <button id="btnModeRamp" style="color: #38bdf8;">Rampas TINA</button>
         </div>
       </div>
 
@@ -837,6 +840,105 @@
         </details>
       </div>
 
+      <!-- Parametric Ramp Generator Panel (TINA .LIB) -->
+      <div class="panel-section" id="sectionRamp" style="display: none; flex: 1;">
+        <div class="panel-title">
+          <span>Generador de Rampas (TINA)</span>
+          <span style="color: #38bdf8; font-family: var(--font-mono); font-size: 10px;">PWL .LIB</span>
+        </div>
+
+        <div class="spice-grid">
+          <div class="spice-field">
+            <label>Componente</label>
+            <select id="rampTargetType" class="spice-select">
+              <option value="eload">Carga Electrónica I(t)</option>
+              <option value="vsource">Fuente de Tensión V(t)</option>
+            </select>
+          </div>
+          <div class="spice-field">
+            <label>Tipo de Rampa</label>
+            <select id="rampShape" class="spice-select">
+              <option value="linear">Lineal</option>
+              <option value="exp_up">Exponencial creciente</option>
+              <option value="exp_rc">Exponencial asintótica (RC)</option>
+              <option value="log">Logarítmica</option>
+              <option value="scurve">Curva S (Coseno)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="spice-grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr) 74px;">
+          <div class="spice-field">
+            <label id="lblRampStart">I inicial</label>
+            <input type="text" id="rampValStart" class="spice-input" value="0">
+          </div>
+          <div class="spice-field">
+            <label id="lblRampEnd">I final</label>
+            <input type="text" id="rampValEnd" class="spice-input" value="500">
+          </div>
+          <div class="spice-field">
+            <label>Unidad</label>
+            <select id="rampValUnit" class="spice-select">
+              <option value="1">A</option>
+              <option value="1e-3" selected>mA</option>
+              <option value="1e-6">uA</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="spice-grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr) 74px;">
+          <div class="spice-field">
+            <label>Retardo (t0)</label>
+            <input type="text" id="rampDelay" class="spice-input" value="1">
+          </div>
+          <div class="spice-field">
+            <label>Duración (Δt)</label>
+            <input type="text" id="rampDuration" class="spice-input" value="10">
+          </div>
+          <div class="spice-field">
+            <label>Tiempo</label>
+            <select id="rampTimeUnit" class="spice-select">
+              <option value="1">s</option>
+              <option value="1e-3" selected>ms</option>
+              <option value="1e-6">us</option>
+              <option value="1e-9">ns</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="spice-grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);">
+          <div class="spice-field">
+            <label>Curvatura (k)</label>
+            <input type="text" id="rampCurvature" class="spice-input" value="4.0">
+          </div>
+          <div class="spice-field">
+            <label>Puntos PWL</label>
+            <input type="text" id="rampNumPts" class="spice-input" value="50">
+          </div>
+          <div class="spice-field" id="rampVMinWrap">
+            <label>V mín corte (V)</label>
+            <input type="text" id="rampVMin" class="spice-input" value="0.1">
+          </div>
+        </div>
+
+        <canvas id="rampPreviewCanvas" width="330" height="160" style="width: 100%; height: 160px; background: #070b11; border: 1px solid var(--border); border-radius: 4px; display: block; cursor: crosshair; margin-bottom: 4px;"></canvas>
+        <div id="rampReadout" style="font-family: var(--font-mono); font-size: 10px; color: #94a3b8; margin-bottom: 8px; text-align: right;">
+          t: --- | Valor: ---
+        </div>
+
+        <div class="spice-field" style="margin-bottom: 6px;">
+          <label>Nombre de la Macro (.SUBCKT)</label>
+          <input type="text" id="rampCompName" class="spice-input" value="CARGA_RAMPA">
+        </div>
+
+        <textarea id="rampLibPreview" class="spice-preview" readonly></textarea>
+
+        <div style="display: flex; gap: 6px;">
+          <button id="btnCopyRampLib" class="btn-clipboard" style="flex: 1; justify-content: center;">Copiar .LIB</button>
+          <button id="btnDownloadRampLib" class="btn-primary" style="flex: 1; justify-content: center;">Descargar .lib</button>
+        </div>
+      </div>
+
       <!-- Calibration Panel -->
       <div class="panel-section">
         <div class="panel-title">
@@ -976,8 +1078,10 @@
     const btnModeB = document.getElementById('btnModeB');
     const btnModeAB = document.getElementById('btnModeAB');
     const btnModeSpice = document.getElementById('btnModeSpice');
+    const btnModeRamp = document.getElementById('btnModeRamp');
     const sectionMeasurements = document.getElementById('sectionMeasurements');
     const sectionSpice = document.getElementById('sectionSpice');
+    const sectionRamp = document.getElementById('sectionRamp');
     const cardA = document.getElementById('cardA');
     const cardB = document.getElementById('cardB');
     const cardDelta = document.getElementById('cardDelta');
@@ -1401,10 +1505,13 @@
       btnModeB.classList.toggle('active', mode === 'B');
       btnModeAB.classList.toggle('active', mode === 'AB');
       btnModeSpice.classList.toggle('active', mode === 'SPICE');
+      btnModeRamp.classList.toggle('active', mode === 'RAMP');
 
       const isSpice = mode === 'SPICE';
-      sectionMeasurements.style.display = isSpice ? 'none' : 'block';
+      const isRamp = mode === 'RAMP';
+      sectionMeasurements.style.display = (!isSpice && !isRamp) ? 'block' : 'none';
       sectionSpice.style.display = isSpice ? 'block' : 'none';
+      sectionRamp.style.display = isRamp ? 'block' : 'none';
 
       cardA.style.display = (mode === 'A' || mode === 'AB') ? 'block' : 'none';
       cardB.style.display = (mode === 'B' || mode === 'AB') ? 'block' : 'none';
@@ -1412,6 +1519,8 @@
 
       if (isSpice) {
         statusMsg.textContent = 'Modo SPICE: Haz clic sobre la curva para capturar puntos (X, Y).';
+      } else if (isRamp) {
+        statusMsg.textContent = 'Modo Rampas TINA: Configura la rampa paramétrica y exporta el .LIB.';
       }
 
       renderOverlay();
@@ -1421,6 +1530,10 @@
     function updateCalculations() {
       if (state.cursorMode === 'SPICE') {
         recomputeSpiceModel();
+        return;
+      }
+      if (state.cursorMode === 'RAMP') {
+        updateRampGenerator();
         return;
       }
 
@@ -2389,6 +2502,213 @@
     }
 
     /* ========================================================================
+       PARAMETRIC RAMP GENERATOR (TINA VOLTAGE SOURCE & ELECTRONIC LOAD)
+       ======================================================================== */
+    let lastRampMeta = null;
+
+    function syncRampTargetUI() {
+      const target = document.getElementById('rampTargetType').value;
+      const isLoad = target === 'eload';
+      document.getElementById('lblRampStart').textContent = isLoad ? 'I inicial' : 'V inicial';
+      document.getElementById('lblRampEnd').textContent = isLoad ? 'I final' : 'V final';
+      document.getElementById('rampVMinWrap').style.display = isLoad ? 'flex' : 'none';
+
+      const unitSel = document.getElementById('rampValUnit');
+      if (isLoad) {
+        unitSel.innerHTML = '<option value="1">A</option><option value="1e-3" selected>mA</option><option value="1e-6">uA</option>';
+        document.getElementById('rampValStart').value = '0';
+        document.getElementById('rampValEnd').value = '500';
+        if (document.getElementById('rampCompName').value === 'FUENTE_RAMPA') {
+          document.getElementById('rampCompName').value = 'CARGA_RAMPA';
+        }
+      } else {
+        unitSel.innerHTML = '<option value="1" selected>V</option><option value="1e-3">mV</option>';
+        document.getElementById('rampValStart').value = '0';
+        document.getElementById('rampValEnd').value = '12';
+        if (document.getElementById('rampCompName').value === 'CARGA_RAMPA') {
+          document.getElementById('rampCompName').value = 'FUENTE_RAMPA';
+        }
+      }
+      updateRampGenerator();
+    }
+
+    function evalRampShape(tau, shape, k) {
+      const t = Math.min(Math.max(tau, 0), 1);
+      const kk = Math.max(Math.abs(k), 0.01);
+      if (shape === 'linear') return t;
+      if (shape === 'exp_up') return (Math.exp(kk * t) - 1) / (Math.exp(kk) - 1);
+      if (shape === 'exp_rc') return (1 - Math.exp(-kk * t)) / (1 - Math.exp(-kk));
+      if (shape === 'log') return Math.log(1 + kk * t) / Math.log(1 + kk);
+      if (shape === 'scurve') return 0.5 * (1 - Math.cos(Math.PI * t));
+      return t;
+    }
+
+    function updateRampGenerator() {
+      const target = document.getElementById('rampTargetType').value;
+      const shape = document.getElementById('rampShape').value;
+      const valStartRaw = parseNum(document.getElementById('rampValStart').value);
+      const valEndRaw = parseNum(document.getElementById('rampValEnd').value);
+      const valScale = parseFloat(document.getElementById('rampValUnit').value);
+      const delayRaw = parseNum(document.getElementById('rampDelay').value);
+      const durRaw = parseNum(document.getElementById('rampDuration').value);
+      const timeScale = parseFloat(document.getElementById('rampTimeUnit').value);
+      const kRaw = parseNum(document.getElementById('rampCurvature').value);
+      const nPtsRaw = parseInt(document.getElementById('rampNumPts').value, 10);
+      const vMinRaw = parseNum(document.getElementById('rampVMin').value);
+
+      const curvInput = document.getElementById('rampCurvature');
+      curvInput.disabled = (shape === 'linear' || shape === 'scurve');
+      curvInput.style.opacity = curvInput.disabled ? '0.45' : '1';
+
+      const previewEl = document.getElementById('rampLibPreview');
+      if (isNaN(valStartRaw) || isNaN(valEndRaw) || isNaN(delayRaw) || isNaN(durRaw) || durRaw <= 0 || delayRaw < 0) {
+        previewEl.value = '* Parámetros inválidos (duración > 0, retardo >= 0)';
+        return;
+      }
+
+      const v0 = valStartRaw * valScale;
+      const v1 = valEndRaw * valScale;
+      const t0 = delayRaw * timeScale;
+      const dt = durRaw * timeScale;
+      const k = isNaN(kRaw) ? 4.0 : kRaw;
+      const nPts = Math.min(Math.max(isNaN(nPtsRaw) ? 50 : nPtsRaw, 5), 200);
+      const vMin = isNaN(vMinRaw) ? 0.1 : vMinRaw;
+
+      const pts = [];
+      if (t0 > 0) pts.push({ t: 0, val: v0 });
+      for (let i = 0; i < nPts; i++) {
+        const tau = i / (nPts - 1);
+        const t = t0 + tau * dt;
+        const y = v0 + (v1 - v0) * evalRampShape(tau, shape, k);
+        pts.push({ t, val: y });
+      }
+
+      renderRampPlot(pts, target === 'eload' ? 'A' : 'V');
+
+      const compName = sanitizeSpiceName(document.getElementById('rampCompName').value);
+      const shapeLabels = {
+        linear: 'Lineal',
+        exp_up: `Exponencial creciente (k=${k})`,
+        exp_rc: `Exponencial asintotica RC (k=${k})`,
+        log: `Logaritmica (k=${k})`,
+        scurve: 'Curva S (Coseno)'
+      };
+      const pwlLines = pts.map(p => `+ ${p.t.toExponential(5)} ${p.val.toExponential(5)}`);
+
+      let code;
+      if (target === 'vsource') {
+        code = [
+          `* TINA Voltage Source Ramp Macro`,
+          `* Shape: ${shapeLabels[shape]}`,
+          `.SUBCKT ${compName} 1 2`,
+          `* 1 = (+), 2 = (-)`,
+          `V1 1 2 PWL(`,
+          ...pwlLines,
+          `+ )`,
+          `.ENDS ${compName}`
+        ].join('\n');
+      } else {
+        code = [
+          `* TINA Electronic Load Ramp Macro`,
+          `* Shape: ${shapeLabels[shape]} | Cutoff V(1,2) > ${vMin} V`,
+          `.SUBCKT ${compName} 1 2`,
+          `* 1 = LOAD (+), 2 = LOAD (-)`,
+          `V_PROF n_prof 0 PWL(`,
+          ...pwlLines,
+          `+ )`,
+          `R_PROF n_prof 0 1G`,
+          `G_LOAD 1 2 VALUE = { LIMIT((V(1,2) - ${vMin}) / 0.05, 0, 1) * V(n_prof) }`,
+          `.ENDS ${compName}`
+        ].join('\n');
+      }
+      previewEl.value = code;
+    }
+
+    function renderRampPlot(pts, baseUnit) {
+      const canvas = document.getElementById('rampPreviewCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { l: 44, r: 12, t: 12, b: 24 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const tMax = Math.max(pts[pts.length - 1].t, 1e-12);
+      const vals = pts.map(p => p.val);
+      let yMin = Math.min(...vals);
+      let yMax = Math.max(...vals);
+      if (yMax === yMin) { yMax = yMin + 1e-3; }
+      const yPad = (yMax - yMin) * 0.08;
+      yMin -= yPad;
+      yMax += yPad;
+
+      let tScale = 1, tUnit = 's';
+      if (tMax < 1e-6) { tScale = 1e9; tUnit = 'ns'; }
+      else if (tMax < 1e-3) { tScale = 1e6; tUnit = 'us'; }
+      else if (tMax < 1) { tScale = 1e3; tUnit = 'ms'; }
+
+      const maxAbsY = Math.max(Math.abs(yMin), Math.abs(yMax));
+      let yScale = 1, yUnit = baseUnit;
+      if (maxAbsY < 1e-3) { yScale = 1e6; yUnit = 'u' + baseUnit; }
+      else if (maxAbsY < 1) { yScale = 1e3; yUnit = 'm' + baseUnit; }
+
+      const toX = (t) => pad.l + (t / tMax) * pw;
+      const toY = (v) => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+      // Grid
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= 4; gx++) {
+        const x = pad.l + (gx / 4) * pw;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      }
+      for (let gy = 0; gy <= 4; gy++) {
+        const y = pad.t + (gy / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+      ctx.strokeStyle = '#475569';
+      ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+      // Labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9.5px monospace';
+      ctx.textAlign = 'center';
+      for (let gx = 0; gx <= 4; gx++) {
+        const tv = (gx / 4) * tMax * tScale;
+        ctx.fillText(Number(tv.toPrecision(3)) + tUnit, pad.l + (gx / 4) * pw, H - 7);
+      }
+      ctx.textAlign = 'right';
+      for (let gy = 0; gy <= 4; gy++) {
+        const yv = (yMin + (gy / 4) * (yMax - yMin)) * yScale;
+        ctx.fillText(Number(yv.toPrecision(3)).toString(), pad.l - 4, pad.t + ph - (gy / 4) * ph + 3);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`${baseUnit === 'A' ? 'I' : 'V'} (${yUnit})`, pad.l + 4, pad.t + 10);
+
+      // Curve
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.l, pad.t, pw, ph);
+      ctx.clip();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const x = toX(p.t);
+        const y = toY(p.val);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      lastRampMeta = { pts, pad, pw, tMax, tScale, tUnit, yScale, yUnit };
+    }
+
+    /* ========================================================================
        EXPORT & CLIPBOARD INTEGRATION
        ======================================================================== */
     function renderCompositeGraph() {
@@ -2512,6 +2832,7 @@
       btnModeB.addEventListener('click', () => setCursorMode('B'));
       btnModeAB.addEventListener('click', () => setCursorMode('AB'));
       btnModeSpice.addEventListener('click', () => setCursorMode('SPICE'));
+      btnModeRamp.addEventListener('click', () => setCursorMode('RAMP'));
 
       // 4b. SPICE Panel Controls
       [spiceModelTypeSel, spiceAxisMapSel, spiceUnitVSel, spiceUnitISel].forEach(el => {
@@ -2568,6 +2889,56 @@
         }
         document.getElementById('dcSimReadout').textContent =
           `V: ${closest.V.toFixed(3)} V | I: ${(closest.I * iScale).toPrecision(4)} ${iUnit}`;
+      });
+
+      // 4d. Parametric Ramp Generator Controls
+      document.getElementById('rampTargetType').addEventListener('change', syncRampTargetUI);
+      ['rampShape', 'rampValUnit', 'rampTimeUnit'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateRampGenerator);
+      });
+      ['rampValStart', 'rampValEnd', 'rampDelay', 'rampDuration', 'rampCurvature', 'rampNumPts', 'rampVMin', 'rampCompName'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateRampGenerator);
+      });
+      document.getElementById('rampPreviewCanvas').addEventListener('mousemove', (e) => {
+        if (!lastRampMeta) return;
+        const canvas = e.target;
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const { pts, pad, pw, tMax, tScale, tUnit, yScale, yUnit } = lastRampMeta;
+        if (cx < pad.l || cx > pad.l + pw) return;
+        const tHover = ((cx - pad.l) / pw) * tMax;
+        let closest = pts[0];
+        let minD = Infinity;
+        for (const p of pts) {
+          const d = Math.abs(p.t - tHover);
+          if (d < minD) { minD = d; closest = p; }
+        }
+        document.getElementById('rampReadout').textContent =
+          `t: ${(closest.t * tScale).toPrecision(4)} ${tUnit} | Valor: ${(closest.val * yScale).toPrecision(4)} ${yUnit}`;
+      });
+      document.getElementById('btnCopyRampLib').addEventListener('click', async () => {
+        const code = document.getElementById('rampLibPreview').value;
+        if (!code || code.startsWith('* Parámetros')) return;
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch (err) {
+          document.getElementById('rampLibPreview').select();
+          document.execCommand('copy');
+        }
+        showToast('✓ Macro de rampa .LIB copiada');
+      });
+      document.getElementById('btnDownloadRampLib').addEventListener('click', () => {
+        const code = document.getElementById('rampLibPreview').value;
+        if (!code || code.startsWith('* Parámetros')) return;
+        const compName = sanitizeSpiceName(document.getElementById('rampCompName').value);
+        const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = `${compName}.lib`;
+        link.href = url;
+        link.click();
+        URL.revokeObjectURL(url);
+        showToast(`✓ Descargado ${compName}.lib`);
       });
 
       // 5. Calibration Triggers & Scale Selectors
@@ -2799,7 +3170,7 @@
         }
 
         // Arrow fine-tuning
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && !isFormEl && state.cursorMode !== 'SPICE') {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && !isFormEl && !['SPICE', 'RAMP'].includes(state.cursorMode)) {
           e.preventDefault();
           const step = e.shiftKey ? 5 : 1;
           const target = (state.cursorMode === 'B') ? state.cursorB : state.cursorA;
